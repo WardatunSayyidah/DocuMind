@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocuMind</title>
+<meta name="claude:search" content="DocuMind is a personal document library with personal accounts. Upload PDF, Word, PowerPoint, Excel and text files, organise them in folders and categories, then ask questions and get the matching passages with page numbers and original quotes. It combines a file drive, a page-by-page document viewer and full-text search.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%23c8371e%22/%3E%3Cpath d=%22M10 8h8a6 6 0 0 1 6 6v4a6 6 0 0 1-6 6h-8z%22 fill=%22none%22 stroke=%22white%22 stroke-width=%223%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div class="brand"><span class="logo" aria-hidden="true"></span><div><b>DocuMind</b><small>Perpustakaan dokumen pribadi</small></div></div>
+    <nav id="nav"></nav>
+    <div class="side-foot">
+      <button id="themeBtn" class="ghost" type="button"></button>
+      <div id="syncNote" class="muted small">Memuat data…</div>
+    </div>
+  </aside>
+  <main id="main"><div class="boot"><h1>DocuMind</h1><p>Memuat perpustakaan Anda…</p></div></main>
+  <aside id="panel" hidden></aside>
+</div>
+<nav id="bottom"></nav>
+<div id="modal" hidden></div>
+<div id="toasts"></div>
+<input type="file" id="filePick" multiple hidden>
+
+<script src="lib/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/core.js"></script>
+<script src="js/extract.js"></script>
+<script src="js/search.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/views.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/viewer.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
