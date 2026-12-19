@@ -38,7 +38,8 @@
     if (m.basis === 'section') n.push('Format ini tidak punya halaman tetap, jadi teks dibagi per bagian (±3.000 karakter). Nomor yang ditampilkan adalah nomor bagian.');
     if (m.kind === 'docx' && m.basis === 'page') n.push(m.pageSource === 'Word layout' ? `Nomor halaman diambil dari tata letak terakhir yang disimpan Word${m.declaredPages ? ` (Word mencatat ${m.declaredPages} halaman)` : ''}.` : 'Nomor halaman berdasarkan page break di dokumen.');
     if (m.basis === 'sheet') n.push('Setiap sheet dihitung sebagai satu bagian; sheet besar dipecah per kelompok baris.');
-    if (!m.assetId && !window.DM_LOCAL) n.push('File asli tidak bisa disimpan untuk format ini, jadi viewer menampilkan teks hasil ekstraksi per halaman.');
+    if (m.assetNote) n.push(m.assetNote);
+    else if (!m.assetId && !window.DM_LOCAL) n.push('File asli tidak bisa disimpan untuk format ini, jadi viewer menampilkan teks hasil ekstraksi per halaman.');
     if (m.lowPages?.length) n.push(S.sample ? `${m.lowPages.length} halaman belum punya teks (kemungkinan hasil scan). Jalankan OCR agar bisa dicari.` : `${m.lowPages.length} halaman tidak punya teks (kemungkinan hasil scan), jadi tidak bisa dicari. Gunakan PDF yang sudah di-OCR.`);
     return n.length ? `<div class="note plain small">${n.map(esc).join('<br>')}</div>` : '';
   };
@@ -243,14 +244,17 @@
   async function processOne(q) {
     const f = q.file;
     try {
-      const lim = window.DM_CLOUD ? 50 : window.DM_LOCAL ? 150 : 32;
+      const lim = window.DM_CLOUD ? 400 : window.DM_LOCAL ? 150 : 32;
       if (f.size > lim * 1024 * 1024) throw new Error(`File lebih dari ${lim} MB. Pecah atau kompres file terlebih dahulu.`);
       const dup = DM.docsArr().find(m => m.name === f.name && m.size === f.size);
       if (dup) throw new Error('Dokumen yang sama sudah ada di library.');
       const r = await X.extract(f, s => setQ(q, s, Math.min(60, q.pct + 3)));
       const id = DM.uid('d');
       let assetId = null, assetUrl = null;
-      if (S.assets) {
+      let assetNote = '';
+      const keepMax = window.DM_CLOUD ? 50 * 1024 * 1024 : Infinity;
+      if (f.size > keepMax) assetNote = 'File asli lebih dari 50 MB (batas penyimpanan file), jadi hanya teks per halamannya yang disimpan. Semua halaman tetap bisa dicari dan dibaca sebagai teks.';
+      if (S.assets && !assetNote) {
         setQ(q, 'Menyimpan file asli', 65);
         try { const a = await S.assets.upload(r.kind === 'image' ? f : new Blob([r.buf], { type: r.mime })); assetId = a.id; assetUrl = a.url; }
         catch (e) { if (e?.code !== 'unsupported_type') console.warn('asset upload', e); }
@@ -275,7 +279,7 @@
       const meta = {
         id, name: f.name, ext: r.ext, kind: r.kind, mime: r.mime, size: f.size, pages: r.pages.length, basis: r.basis,
         pageSource: r.pageSource || '', declaredPages: r.declaredPages || 0, folder: q.folder, cat: q.cat, tags: [],
-        uploadedAt: Date.now(), openedAt: 0, assetId, assetUrl, rev: 1, chunks: 0,
+        uploadedAt: Date.now(), openedAt: 0, assetId, assetUrl, assetNote, rev: 1, chunks: 0,
         ocrPages, lowPages: r.pages.filter(X.lowText).map(p => p.n), chars: r.pages.reduce((a, p) => a + (p.text || '').length, 0)
       };
       S.docs.set(id, meta);
@@ -284,7 +288,7 @@
       DM.cachePut(id + ':1', r.pages);
       Q.markDirty();
       if (meta.folder && !(S.settings.folders || []).includes(meta.folder)) { S.settings.folders = [...(S.settings.folders || []), meta.folder]; DM.saveSettings().catch(() => { }); }
-      q.state = 'done'; setQ(q, `Selesai: ${pagesLabel(meta)}${ocrPages.length ? `, ${ocrPages.length} lewat OCR` : ''}${meta.lowPages.length ? `, ${meta.lowPages.length} tanpa teks` : ''}${assetId ? '' : ' (teks saja, file asli tidak disimpan)'}`, 100);
+      q.state = 'done'; setQ(q, `Selesai: ${pagesLabel(meta)}${ocrPages.length ? `, ${ocrPages.length} lewat OCR` : ''}${meta.lowPages.length ? `, ${meta.lowPages.length} tanpa teks` : ''}${assetId ? '' : assetNote ? ' (file asli >50 MB: hanya teks yang disimpan)' : ' (teks saja, file asli tidak disimpan)'}`, 100);
       if (S.route === 'library') drawTable();
     } catch (e) {
       console.error(e); q.state = 'err'; setQ(q, 'Gagal: ' + (e?.message || e?.code || 'tidak diketahui'));
