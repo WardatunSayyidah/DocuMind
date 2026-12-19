@@ -75,13 +75,13 @@ var DM = window.DM = {};
     document.head.appendChild(s);
   }));
   const pdfLib = async () => {
-    await loadScript('lib/pdf.min.js');
+    await loadScript('pdf.min.js');
     const p = window.pdfjsLib;
-    if (!p.GlobalWorkerOptions.workerSrc) p.GlobalWorkerOptions.workerSrc = new URL('lib/pdf.worker.min.js', location.href).href;
+    if (!p.GlobalWorkerOptions.workerSrc) p.GlobalWorkerOptions.workerSrc = new URL('pdf.worker.min.js', location.href).href;
     return p;
   };
-  const zipLib = async () => { await loadScript('lib/jszip.min.js'); return window.JSZip; };
-  const xlsxLib = async () => { await loadScript('lib/xlsx.core.min.js'); return window.XLSX; };
+  const zipLib = async () => { await loadScript('jszip.min.js'); return window.JSZip; };
+  const xlsxLib = async () => { await loadScript('xlsx.core.min.js'); return window.XLSX; };
 
   /* ---------- state ---------- */
   const DEFAULT_CATS = ['Pekerjaan', 'Pendidikan', 'Penelitian', 'Keuangan', 'Regulasi & Kebijakan', 'Referensi', 'Personal', 'Lainnya'];
