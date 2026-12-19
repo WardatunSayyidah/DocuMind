@@ -14,18 +14,20 @@
     if (location.hash === '#baca') W.render(); else location.hash = 'baca';
   };
 
-  async function getPdf(m) {
-    if (pdfCache.id === m.id && pdfCache.p) return pdfCache.p;
+  async function getPdf(m, page) {
+    const part = (m.assetParts || []).find(p => page >= p.from && page <= p.to) || { id: m.assetId, from: 1 };
+    const off = part.from - 1;
+    if (pdfCache.id === part.id && pdfCache.p) return { pdf: await pdfCache.p, off };
     if (pdfCache.pdf) { try { pdfCache.pdf.destroy(); } catch (e) { } }
-    pdfCache = { id: m.id, pdf: null, p: null };
+    pdfCache = { id: part.id, pdf: null, p: null };
     pdfCache.p = (async () => {
-      const r = await fetch(await DM.assetUrl(m));
+      const r = await fetch(await DM.assetUrl(part.id === m.assetId ? m : { assetId: part.id }));
       if (!r.ok) throw new Error('File asli tidak bisa dimuat (' + r.status + ')');
       const buf = await r.arrayBuffer();
       const pdf = await DM.X.pdfDoc(buf); pdfCache.pdf = pdf; return pdf;
     })();
     pdfCache.p.catch(() => { pdfCache = { id: null, pdf: null, p: null }; });
-    return pdfCache.p;
+    return { pdf: await pdfCache.p, off };
   }
 
   W.render = () => {
@@ -96,8 +98,8 @@
     host.innerHTML = `<div class="status" style="justify-content:center;padding:40px"><span class="dots"><i></i><i></i><i></i></span> Memuat halaman…</div>`;
     try {
       const pdfjs = await DM.pdfLib();
-      const pdf = await getPdf(m); if (tok !== renderTok) return;
-      const page = await pdf.getPage(v.page); if (tok !== renderTok) return;
+      const { pdf, off } = await getPdf(m, v.page); if (tok !== renderTok) return;
+      const page = await pdf.getPage(v.page - off); if (tok !== renderTok) return;
       const avail = Math.max(280, ($('#vbody')?.clientWidth || 900) - 40);
       const base = page.getViewport({ scale: 1 });
       const fit = Math.min(avail, 980) / base.width;
