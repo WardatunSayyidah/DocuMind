@@ -80,6 +80,7 @@ var DM = window.DM = {};
     if (!p.GlobalWorkerOptions.workerSrc) p.GlobalWorkerOptions.workerSrc = new URL('pdf.worker.min.js', location.href).href;
     return p;
   };
+  const splitLib = async () => { await loadScript('pdf-lib.min.js'); return window.PDFLib; };
   const zipLib = async () => { await loadScript('jszip.min.js'); return window.JSZip; };
   const xlsxLib = async () => { await loadScript('xlsx.core.min.js'); return window.XLSX; };
 
@@ -168,6 +169,7 @@ var DM = window.DM = {};
     const m = S.docs.get(id); if (!m) return;
     for (let i = 0; i < (m.chunks || 0); i++) await dbDel(`${BASE}/docs/${id}/chunks/c${String(i).padStart(3, '0')}`);
     if (m.assetId && S.assets) { try { await S.assets.delete(m.assetId); } catch (e) { console.warn(e); } }
+    for (const p of m.assetParts || []) if (p.id !== m.assetId && S.assets) { try { await S.assets.delete(p.id); } catch (e) { console.warn(e); } }
     await dbDel(`${BASE}/docs/${id}`);
     cacheDel(id + ':' + (m.rev || 0));
     S.docs.delete(id); S.text.delete(id);
@@ -243,7 +245,7 @@ var DM = window.DM = {};
 
   Object.defineProperty(DM, 'ASK', { get: () => S.sample ? 'Tanya AI' : 'Tanya dokumen' });
   Object.assign(DM, {
-    $, $$, esc, uid, fmtDate, fmtRel, fmtNum, fmtBytes, sleep, icon, S, BASE, emit, loadScript, pdfLib, zipLib, xlsxLib,
+    $, $$, esc, uid, fmtDate, fmtRel, fmtNum, fmtBytes, sleep, icon, S, BASE, emit, loadScript, pdfLib, splitLib, zipLib, xlsxLib,
     dbSet, dbDel, saveText, loadText, saveMeta, deleteDoc, saveSettings, logSearch, touchOpened, saveChat, deleteChat, saveCol, deleteCol,
     catName, assetUrl, docsArr, extLabel, unitWord, pageWord, toast, modal, confirmBox, copyText, DEFAULT_CATS, cachePut
   });
