@@ -35,7 +35,7 @@
         <form data-f="recovery"><div class="field"><label for="rP">Password baru</label><input id="rP" name="password" type="password" autocomplete="new-password" minlength="8" required></div>
         <div class="field"><label for="rP2">Ulangi password baru</label><input id="rP2" name="password2" type="password" autocomplete="new-password" minlength="8" required></div>
         <button class="acc wide" type="submit">Simpan password</button></form>`,
-      setup: `<h2>Belum dikonfigurasi</h2>${note}<p>Aplikasi ini butuh project Supabase untuk akun dan penyimpanan. Isi <code>SUPABASE_URL</code> dan <code>SUPABASE_ANON_KEY</code> di file <code>js/config.js</code>, lalu jalankan <code>setup.sql</code> di Supabase. Langkah lengkapnya ada di README.</p>`,
+      setup: `<h2>Belum dikonfigurasi</h2>${note}<p>Aplikasi ini butuh project Supabase untuk akun dan penyimpanan. Isi <code>SUPABASE_URL</code> dan <code>SUPABASE_ANON_KEY</code> di file <code>config.js</code>, lalu jalankan <code>setup.sql</code> di Supabase. Langkah lengkapnya ada di README.</p>`,
       loading: `<div class="status" style="justify-content:center;padding:30px"><span class="dots"><i></i><i></i><i></i></span> Memeriksa sesi…</div>`
     };
     gate.innerHTML = `<div class="aside"><div class="brand"><span class="logo"></span><div><b>DocuMind</b><small>Perpustakaan dokumen pribadi</small></div></div>

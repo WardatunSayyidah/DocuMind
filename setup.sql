@@ -10,6 +10,10 @@ create table if not exists public.dm_kv (
 );
 alter table public.dm_kv enable row level security;
 
+-- izin dasar untuk pengguna yang sudah login (wajib di project Supabase baru)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.dm_kv to authenticated;
+
 drop policy if exists "dm_kv own rows" on public.dm_kv;
 create policy "dm_kv own rows" on public.dm_kv
   for all to authenticated

@@ -10,7 +10,7 @@ Perpustakaan dokumen pribadi dengan **daftar, masuk, dan reset password lewat em
 1. Masuk ke https://supabase.com/dashboard → **New project**. Pilih region terdekat (mis. Singapore), buat database password, tunggu sampai project siap.
 2. Buka **SQL Editor → New query**, salin seluruh isi file `setup.sql`, lalu klik **Run**. Ini membuat tabel data, bucket file `documind`, dan aturan keamanan per akun.
 3. Buka **Project Settings → API** (atau **Data API / API Keys**). Salin **Project URL** dan **anon public key**.
-4. Buka file `js/config.js` di folder ini, isi:
+4. Buka file `config.js` di folder ini, isi:
    ```js
    SUPABASE_URL: 'https://xxxx.supabase.co',
    SUPABASE_ANON_KEY: 'eyJ...'
@@ -18,7 +18,7 @@ Perpustakaan dokumen pribadi dengan **daftar, masuk, dan reset password lewat em
    Anon key memang aman ditaruh di halaman publik; keamanan data dijaga oleh aturan di `setup.sql`. **Jangan** pernah memasukkan `service_role` key.
 
 ## Langkah 2 – Upload ke GitHub Pages
-1. Buat repository baru, upload **seluruh isi folder ini** (termasuk `js/config.js` yang sudah diisi, folder `lib/`, dan `.nojekyll`).
+1. Buat repository baru, upload **seluruh isi folder ini** (termasuk `config.js` yang sudah diisi, semua file .min.js dan supabase.js, dan `.nojekyll`).
 2. **Settings → Pages** → Source: *Deploy from a branch*, branch `main`, folder `/ (root)` → Save.
 3. Catat alamatnya, mis. `https://username.github.io/documind/`.
 
@@ -45,4 +45,4 @@ Tanpa langkah ini, link konfirmasi dan reset password di email akan mengarah ke 
 - Project gratis dijeda jika tidak dipakai sekitar seminggu; aktifkan lagi dengan *Restore* di dashboard Supabase (data tidak hilang).
 - Tidak ada OCR atau pencarian semantik (versi tanpa AI). PDF hasil scan perlu di-OCR dulu.
 
-Library pihak ketiga di `lib/`: supabase-js 2.120.1 (MIT), pdf.js 3.11.174 (Apache-2.0), JSZip 3.10.1 (MIT), SheetJS Community 0.18.5 (Apache-2.0).
+Library pihak ketiga (file .min.js dan supabase.js): supabase-js 2.120.1 (MIT), pdf.js 3.11.174 (Apache-2.0), JSZip 3.10.1 (MIT), SheetJS Community 0.18.5 (Apache-2.0).
