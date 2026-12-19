@@ -38,6 +38,7 @@
     if (m.basis === 'section') n.push('Format ini tidak punya halaman tetap, jadi teks dibagi per bagian (±3.000 karakter). Nomor yang ditampilkan adalah nomor bagian.');
     if (m.kind === 'docx' && m.basis === 'page') n.push(m.pageSource === 'Word layout' ? `Nomor halaman diambil dari tata letak terakhir yang disimpan Word${m.declaredPages ? ` (Word mencatat ${m.declaredPages} halaman)` : ''}.` : 'Nomor halaman berdasarkan page break di dokumen.');
     if (m.basis === 'sheet') n.push('Setiap sheet dihitung sebagai satu bagian; sheet besar dipecah per kelompok baris.');
+    if (m.assetParts?.length > 1) n.push(`File asli disimpan dalam ${m.assetParts.length} bagian karena lebih dari 50 MB. Nomor halaman tetap sesuai dokumen asli.`);
     if (m.assetNote) n.push(m.assetNote);
     else if (!m.assetId && !window.DM_LOCAL) n.push('File asli tidak bisa disimpan untuk format ini, jadi viewer menampilkan teks hasil ekstraksi per halaman.');
     if (m.lowPages?.length) n.push(S.sample ? `${m.lowPages.length} halaman belum punya teks (kemungkinan hasil scan). Jalankan OCR agar bisa dicari.` : `${m.lowPages.length} halaman tidak punya teks (kemungkinan hasil scan), jadi tidak bisa dicari. Gunakan PDF yang sudah di-OCR.`);
@@ -252,9 +253,20 @@
       const id = DM.uid('d');
       let assetId = null, assetUrl = null;
       let assetNote = '';
-      const keepMax = window.DM_CLOUD ? 50 * 1024 * 1024 : Infinity;
-      if (f.size > keepMax) assetNote = 'File asli lebih dari 50 MB (batas penyimpanan file), jadi hanya teks per halamannya yang disimpan. Semua halaman tetap bisa dicari dan dibaca sebagai teks.';
-      if (S.assets && !assetNote) {
+      const keepMax = window.DM_CLOUD ? (window.DM_KEEPMAX || 50 * 1024 * 1024) : Infinity;
+      let assetParts = null;
+      if (f.size > keepMax) {
+        assetNote = 'File asli lebih dari 50 MB (batas penyimpanan file), jadi hanya teks per halamannya yang disimpan. Semua halaman tetap bisa dicari dan dibaca sebagai teks.';
+        if (r.kind === 'pdf' && S.assets) {
+          try {
+            const parts = await splitPdf(r.buf, keepMax * 0.9, s => setQ(q, s, 66));
+            const up = [];
+            for (let i = 0; i < parts.length; i++) { setQ(q, `Menyimpan file asli bagian ${i + 1}/${parts.length}`, 68); const a = await S.assets.upload(new Blob([parts[i].bytes], { type: 'application/pdf' })); up.push({ id: a.id, from: parts[i].from, to: parts[i].to }); }
+            assetParts = up; assetId = up[0].id; assetNote = '';
+          } catch (e) { console.warn('split', e); assetNote += ' (Pemecahan otomatis gagal: ' + (e.message || e) + ')'; }
+        }
+      }
+      if (S.assets && !assetNote && !assetParts) {
         setQ(q, 'Menyimpan file asli', 65);
         try { const a = await S.assets.upload(r.kind === 'image' ? f : new Blob([r.buf], { type: r.mime })); assetId = a.id; assetUrl = a.url; }
         catch (e) { if (e?.code !== 'unsupported_type') console.warn('asset upload', e); }
@@ -279,7 +291,7 @@
       const meta = {
         id, name: f.name, ext: r.ext, kind: r.kind, mime: r.mime, size: f.size, pages: r.pages.length, basis: r.basis,
         pageSource: r.pageSource || '', declaredPages: r.declaredPages || 0, folder: q.folder, cat: q.cat, tags: [],
-        uploadedAt: Date.now(), openedAt: 0, assetId, assetUrl, assetNote, rev: 1, chunks: 0,
+        uploadedAt: Date.now(), openedAt: 0, assetId, assetUrl, assetNote, assetParts, rev: 1, chunks: 0,
         ocrPages, lowPages: r.pages.filter(X.lowText).map(p => p.n), chars: r.pages.reduce((a, p) => a + (p.text || '').length, 0)
       };
       S.docs.set(id, meta);
@@ -288,12 +300,32 @@
       DM.cachePut(id + ':1', r.pages);
       Q.markDirty();
       if (meta.folder && !(S.settings.folders || []).includes(meta.folder)) { S.settings.folders = [...(S.settings.folders || []), meta.folder]; DM.saveSettings().catch(() => { }); }
-      q.state = 'done'; setQ(q, `Selesai: ${pagesLabel(meta)}${ocrPages.length ? `, ${ocrPages.length} lewat OCR` : ''}${meta.lowPages.length ? `, ${meta.lowPages.length} tanpa teks` : ''}${assetId ? '' : assetNote ? ' (file asli >50 MB: hanya teks yang disimpan)' : ' (teks saja, file asli tidak disimpan)'}`, 100);
+      q.state = 'done'; setQ(q, `Selesai: ${pagesLabel(meta)}${ocrPages.length ? `, ${ocrPages.length} lewat OCR` : ''}${meta.lowPages.length ? `, ${meta.lowPages.length} tanpa teks` : ''}${assetParts ? `, file asli disimpan dalam ${assetParts.length} bagian` : assetId ? '' : assetNote ? ' (file asli >50 MB: hanya teks yang disimpan)' : ' (teks saja, file asli tidak disimpan)'}`, 100);
       if (S.route === 'library') drawTable();
     } catch (e) {
       console.error(e); q.state = 'err'; setQ(q, 'Gagal: ' + (e?.message || e?.code || 'tidak diketahui'));
     }
   }
+
+  /* split a large PDF into parts below maxBytes, keeping page ranges */
+  async function splitPdf(buf, maxBytes, prog) {
+    const { PDFDocument } = await DM.splitLib();
+    prog('Memecah PDF besar menjadi beberapa bagian');
+    const src = await PDFDocument.load(buf, { ignoreEncryption: true });
+    const total = src.getPageCount();
+    const make = async (a, b) => { const d = await PDFDocument.create(); const idx = []; for (let i = a; i <= b; i++) idx.push(i - 1); (await d.copyPages(src, idx)).forEach(p => d.addPage(p)); return d.save({ useObjectStreams: true }); };
+    const k = Math.max(2, Math.ceil(buf.byteLength / maxBytes)); const step = Math.ceil(total / k);
+    const todo = []; for (let s = 1; s <= total; s += step) todo.push([s, Math.min(total, s + step - 1)]);
+    const out = [];
+    while (todo.length) {
+      const [a, b] = todo.shift(); prog(`Memecah PDF: halaman ${a}–${b} dari ${total}`);
+      const bytes = await make(a, b);
+      if (bytes.length > maxBytes) { if (b === a) throw new Error('halaman ' + a + ' sendiri lebih dari 50 MB'); const m = Math.floor((a + b) / 2); todo.unshift([m + 1, b]); todo.unshift([a, m]); continue; }
+      out.push({ from: a, to: b, bytes });
+    }
+    return out;
+  }
+  V.splitPdf = splitPdf;
 
   /* run OCR later on an existing PDF */
   V.runOcr = async id => {
